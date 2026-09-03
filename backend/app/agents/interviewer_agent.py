@@ -26,6 +26,7 @@ from app.models import (
     Speaker,
     TopicScore,
     TranscriptMessage,
+    User,
 )
 from sqlalchemy.orm import selectinload
 from sqlmodel import Session as SQLSession, select
@@ -538,8 +539,8 @@ async def _run_interview(ctx: JobContext, interview_id: UUID):
         if settings.llm_provider == "groq":
             if not llm_base_url:
                 llm_base_url = "https://api.groq.com/openai/v1"
-            if not llm_model or llm_model == "groq/compound":
-                llm_model = "llama-3.3-70b-versatile"
+            if not llm_model or llm_model in ("groq/compound", "llama-3.3-70b-versatile"):
+                llm_model = "openai/gpt-oss-120b"
 
         logger.info(f"Initializing LLM: provider={settings.llm_provider}, model={llm_model}, base_url={llm_base_url}")
         llm = openai_plugin.LLM(
@@ -597,6 +598,11 @@ async def _run_interview(ctx: JobContext, interview_id: UUID):
             llm=llm,
             tts=tts,
             stt=stt,
+            turn_handling={
+                "endpointing": {"mode": "dynamic", "min_delay": 0.5, "max_delay": 1.5},
+                "interruption": {"enabled": True, "min_duration": 0.4, "resume_false_interruption": True},
+                "preemptive_generation": {"enabled": True, "preemptive_tts": True},
+            },
         )
 
         question_count = 0

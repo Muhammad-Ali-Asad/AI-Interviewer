@@ -91,7 +91,7 @@ class GroqLLMProvider(LLMProvider):
             "Content-Type": "application/json",
         }
         payload: dict[str, Any] = {
-            "model": settings.llm_model or "llama-3.3-70b-versatile",
+            "model": settings.llm_model or "openai/gpt-oss-120b",
             "messages": messages,
             "temperature": kwargs.get("temperature", 0.4),
         }
