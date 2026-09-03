@@ -5,22 +5,61 @@ import { useEffect, useState } from "react";
 import { interviewApi } from "@/services/api";
 import type { Interview } from "@/types";
 import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Loader2, Trash2 } from "lucide-react";
+import { Loader2, Trash2, Plus, ArrowUpRight } from "lucide-react";
+import { cn } from "@/lib/utils";
 
-function StatusDot({ status }: { status: string }) {
-  const color =
-    status === "completed" ? "bg-emerald-500" :
-    status === "in_progress" ? "bg-blue-500" :
-    status === "evaluating" ? "bg-amber-500" :
-    status === "ready" ? "bg-violet-500" :
-    "bg-muted";
-  return <span className={`inline-block h-2 w-2 rounded-full ${color}`} />;
+function StatusBadge({ status }: { status: string }) {
+  const map: Record<string, { label: string; dotColor: string; bg: string }> = {
+    completed: {
+      label: "Completed",
+      dotColor: "bg-emerald-500",
+      bg: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
+    },
+    in_progress: {
+      label: "In progress",
+      dotColor: "bg-blue-500",
+      bg: "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20",
+    },
+    evaluating: {
+      label: "Evaluating",
+      dotColor: "bg-amber-500",
+      bg: "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20",
+    },
+    ready: {
+      label: "Ready",
+      dotColor: "bg-violet-500",
+      bg: "bg-violet-500/10 text-violet-600 dark:text-violet-400 border-violet-500/20",
+    },
+    draft: {
+      label: "Draft",
+      dotColor: "bg-muted-foreground",
+      bg: "bg-muted text-muted-foreground border-border",
+    },
+  };
+
+  const item = map[status] ?? {
+    label: status,
+    dotColor: "bg-muted-foreground",
+    bg: "bg-muted text-muted-foreground border-border",
+  };
+
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium",
+        item.bg,
+      )}
+    >
+      <span className={cn("size-1.5 rounded-full", item.dotColor)} />
+      {item.label}
+    </span>
+  );
 }
 
 export default function InterviewHistoryPage() {
   const [interviews, setInterviews] = useState<Interview[]>([]);
+  const [loading, setLoading] = useState(true);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -28,11 +67,14 @@ export default function InterviewHistoryPage() {
   }, []);
 
   async function loadInterviews() {
+    setLoading(true);
     try {
       const data = await interviewApi.list();
       setInterviews(data);
     } catch {
       setInterviews([]);
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -40,7 +82,7 @@ export default function InterviewHistoryPage() {
     e.preventDefault();
     e.stopPropagation();
 
-    if (!confirm("Are you sure you want to permanently delete this interview and all its data?")) {
+    if (!confirm("Are you sure you want to permanently delete this interview?")) {
       return;
     }
 
@@ -48,15 +90,12 @@ export default function InterviewHistoryPage() {
     try {
       await interviewApi.delete(interviewId);
       setInterviews((prev) => prev.filter((i) => i.id !== interviewId));
-    } catch (err) {
+    } catch {
       alert("Failed to delete interview");
     } finally {
       setDeletingId(null);
     }
   }
-
-  const completed = interviews.filter((i) => i.status === "completed");
-  const inProgress = interviews.filter((i) => i.status === "in_progress" || i.status === "ready" || i.status === "draft" || i.status === "evaluating");
 
   function hrefFor(interview: Interview) {
     if (interview.status === "completed") return `/dashboard/interviews/${interview.id}/report`;
@@ -64,102 +103,143 @@ export default function InterviewHistoryPage() {
     return `/dashboard/interviews/${interview.id}`;
   }
 
+  const completed = interviews.filter((i) => i.status === "completed");
+  const active = interviews.filter((i) => i.status !== "completed");
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
+      {/* Header */}
       <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-semibold tracking-tight">Interview history</h1>
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Interview history</h1>
+          <p className="text-sm text-muted-foreground">All your past and in-progress sessions.</p>
+        </div>
         <Link href="/dashboard/interviews/new">
-          <Button size="sm">New Interview</Button>
+          <Button size="sm" className="gap-1.5 shadow-sm shadow-primary/20">
+            <Plus className="size-4" />
+            New interview
+          </Button>
         </Link>
       </div>
 
-      {inProgress.length > 0 && (
-        <div className="space-y-2">
-          <h2 className="text-sm font-medium text-muted-foreground">In Progress & Drafts</h2>
-          {inProgress.map((interview) => (
-            <div key={interview.id} className="group relative">
-              <Link href={hrefFor(interview)}>
-                <Card className="transition-colors hover:bg-muted/50">
-                  <CardContent className="flex items-center justify-between py-4 pr-14">
-                    <div className="flex items-center gap-3">
-                      <StatusDot status={interview.status} />
-                      <div>
-                        <p className="font-medium">{interview.target_role} Interview</p>
-                        <p className="text-xs text-muted-foreground">
-                          {interview.interview_type} · {interview.experience_level}
-                        </p>
-                      </div>
-                    </div>
-                    <Badge variant="outline">{interview.status.replace("_", " ")}</Badge>
-                  </CardContent>
-                </Card>
-              </Link>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground opacity-70 hover:bg-destructive/10 hover:text-destructive"
-                onClick={(e) => handleDelete(e, interview.id)}
-                disabled={deletingId === interview.id}
-                title="Delete interview"
-              >
-                {deletingId === interview.id ? (
-                  <Loader2 className="size-4 animate-spin" />
-                ) : (
-                  <Trash2 className="size-4" />
-                )}
-              </Button>
-            </div>
+      {loading ? (
+        <div className="space-y-3">
+          {[1, 2, 3, 4].map((i) => (
+            <div key={i} className="h-16 animate-pulse rounded-xl bg-muted/60" />
           ))}
         </div>
-      )}
+      ) : interviews.length === 0 ? (
+        <Card className="p-12 text-center">
+          <p className="font-semibold">No interviews yet</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Get started by creating your first mock interview.
+          </p>
+          <Link href="/dashboard/interviews/new" className="mt-4 inline-block">
+            <Button size="sm">Create first interview</Button>
+          </Link>
+        </Card>
+      ) : (
+        <div className="space-y-6">
+          {/* Active / in progress */}
+          {active.length > 0 && (
+            <div className="space-y-2">
+              <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                In progress & ready ({active.length})
+              </h2>
+              <div className="space-y-2">
+                {active.map((item) => (
+                  <div key={item.id} className="group relative">
+                    <Link href={hrefFor(item)}>
+                      <Card className="transition-all hover:border-primary/40 hover:shadow-xs">
+                        <CardContent className="flex items-center justify-between p-4 pr-14">
+                          <div className="space-y-0.5">
+                            <div className="flex items-center gap-2">
+                              <span className="font-semibold text-sm">{item.target_role}</span>
+                              <ArrowUpRight className="size-3.5 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
+                            </div>
+                            <p className="text-xs text-muted-foreground capitalize">
+                              {item.interview_type.replace("_", " ")} · {item.experience_level} level
+                            </p>
+                          </div>
+                          <StatusBadge status={item.status} />
+                        </CardContent>
+                      </Card>
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={(e) => handleDelete(e, item.id)}
+                      disabled={deletingId === item.id}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-2 text-muted-foreground opacity-0 transition-all hover:bg-destructive/10 hover:text-destructive group-hover:opacity-100"
+                      title="Delete"
+                    >
+                      {deletingId === item.id ? (
+                        <Loader2 className="size-4 animate-spin" />
+                      ) : (
+                        <Trash2 className="size-4" />
+                      )}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
-      <div className="space-y-2">
-        <h2 className="text-sm font-medium text-muted-foreground">
-          {completed.length > 0 ? `Completed (${completed.length})` : "History"}
-        </h2>
-        {completed.map((interview) => (
-          <div key={interview.id} className="group relative">
-            <Link href={hrefFor(interview)}>
-              <Card className="transition-colors hover:bg-muted/50">
-                <CardContent className="flex items-center justify-between py-4 pr-14">
-                  <div className="flex items-center gap-3">
-                    <StatusDot status={interview.status} />
-                    <div>
-                      <p className="font-medium">{interview.target_role} Interview</p>
-                      <p className="text-xs text-muted-foreground">
-                        {new Date(interview.completed_at ?? interview.created_at).toLocaleDateString()} · {interview.interview_type}
-                      </p>
-                    </div>
+          {/* Completed */}
+          {completed.length > 0 && (
+            <div className="space-y-2">
+              <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Completed ({completed.length})
+              </h2>
+              <div className="space-y-2">
+                {completed.map((item) => (
+                  <div key={item.id} className="group relative">
+                    <Link href={hrefFor(item)}>
+                      <Card className="transition-all hover:border-primary/40 hover:shadow-xs">
+                        <CardContent className="flex items-center justify-between p-4 pr-14">
+                          <div className="space-y-0.5">
+                            <div className="flex items-center gap-2">
+                              <span className="font-semibold text-sm">{item.target_role}</span>
+                              <ArrowUpRight className="size-3.5 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
+                            </div>
+                            <p className="text-xs text-muted-foreground">
+                              {new Date(item.completed_at ?? item.created_at).toLocaleDateString(
+                                undefined,
+                                { month: "short", day: "numeric", year: "numeric" },
+                              )}{" "}
+                              · {item.interview_type.replace("_", " ")}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-3">
+                            {item.overall_score != null && (
+                              <span className="text-base font-bold tabular-nums">
+                                {item.overall_score}%
+                              </span>
+                            )}
+                            <StatusBadge status="completed" />
+                          </div>
+                        </CardContent>
+                      </Card>
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={(e) => handleDelete(e, item.id)}
+                      disabled={deletingId === item.id}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-2 text-muted-foreground opacity-0 transition-all hover:bg-destructive/10 hover:text-destructive group-hover:opacity-100"
+                      title="Delete"
+                    >
+                      {deletingId === item.id ? (
+                        <Loader2 className="size-4 animate-spin" />
+                      ) : (
+                        <Trash2 className="size-4" />
+                      )}
+                    </button>
                   </div>
-                  <div className="flex items-center gap-3">
-                    {interview.overall_score != null && (
-                      <span className="text-lg font-semibold tabular-nums">{interview.overall_score}%</span>
-                    )}
-                    <Badge variant="outline">Completed</Badge>
-                  </div>
-                </CardContent>
-              </Card>
-            </Link>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground opacity-70 hover:bg-destructive/10 hover:text-destructive"
-              onClick={(e) => handleDelete(e, interview.id)}
-              disabled={deletingId === interview.id}
-              title="Delete interview"
-            >
-              {deletingId === interview.id ? (
-                <Loader2 className="size-4 animate-spin" />
-              ) : (
-                <Trash2 className="size-4" />
-              )}
-            </Button>
-          </div>
-        ))}
-        {interviews.length === 0 && (
-          <p className="text-sm text-muted-foreground">No interviews yet. Create your first one.</p>
-        )}
-      </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

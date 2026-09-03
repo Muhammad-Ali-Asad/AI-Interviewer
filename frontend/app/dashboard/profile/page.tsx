@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { profileApi } from "@/services/api";
 import type { User, UserProfileUpdate } from "@/types";
 import { ApiError } from "@/lib/api";
-import { CheckCircle2, Loader2, UserCircle } from "lucide-react";
+import { CheckCircle2, Loader2, UserCircle, Globe, Briefcase } from "lucide-react";
 
 export default function ProfilePage() {
   const [profile, setProfile] = useState<User | null>(null);
@@ -81,19 +81,20 @@ export default function ProfilePage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-12">
-        <Loader2 className="size-8 animate-spin text-muted-foreground" />
+      <div className="flex items-center justify-center py-20">
+        <Loader2 className="size-6 animate-spin text-muted-foreground" />
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-2xl space-y-6">
+      {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-semibold tracking-tight">Profile</h1>
-          <p className="text-muted-foreground">
-            Fill in your details to skip basic questions during interviews
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Profile</h1>
+          <p className="text-sm text-muted-foreground">
+            Personalize your interview questions and skip standard intro steps.
           </p>
         </div>
         {profile?.is_demo && (
@@ -101,73 +102,72 @@ export default function ProfilePage() {
         )}
       </div>
 
-      {error && <p className="text-sm text-destructive">{error}</p>}
+      {error && (
+        <p className="rounded-lg bg-destructive/10 px-4 py-3 text-sm text-destructive">{error}</p>
+      )}
 
+      {/* Basic Info */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <UserCircle className="size-5" />
-            Basic Information
-          </CardTitle>
+          <div className="flex items-center gap-2">
+            <UserCircle className="size-5 text-primary" />
+            <CardTitle className="text-base font-semibold">Basic information</CardTitle>
+          </div>
           <CardDescription>
-            This information will be shared with the AI interviewer to personalize your interview
+            Shared with the AI interviewer to set appropriate context and tone.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="full_name">Full Name</Label>
+            <div className="space-y-1.5">
+              <Label htmlFor="full_name">Full name</Label>
               <Input
                 id="full_name"
                 value={formData.full_name}
                 onChange={(e) => setFormData({ ...formData, full_name: e.target.value })}
-                placeholder="John Doe"
+                placeholder="Alex Johnson"
               />
             </div>
-
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <Label htmlFor="email">Email</Label>
               <Input
                 id="email"
                 value={profile?.email || ""}
                 disabled
-                className="bg-muted"
+                className="bg-muted text-muted-foreground"
               />
             </div>
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="bio">Bio</Label>
+          <div className="space-y-1.5">
+            <Label htmlFor="bio">Professional summary</Label>
             <Textarea
               id="bio"
               rows={3}
               value={formData.bio}
               onChange={(e) => setFormData({ ...formData, bio: e.target.value })}
-              placeholder="Brief professional summary..."
+              placeholder="Brief overview of your background and the roles you're aiming for…"
+              className="resize-none"
             />
-            <p className="text-xs text-muted-foreground">
-              A short introduction about yourself and your career goals
-            </p>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="current_role">Current Role</Label>
+            <div className="space-y-1.5">
+              <Label htmlFor="current_role">Current role</Label>
               <Input
                 id="current_role"
                 value={formData.current_role}
                 onChange={(e) => setFormData({ ...formData, current_role: e.target.value })}
-                placeholder="Software Engineer, Data Scientist, etc."
+                placeholder="e.g. Senior Frontend Engineer"
               />
             </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="years_of_experience">Years of Experience</Label>
+            <div className="space-y-1.5">
+              <Label htmlFor="years_of_experience">Years of experience</Label>
               <Input
                 id="years_of_experience"
                 type="number"
                 min="0"
-                max="60"
+                max="50"
                 value={formData.years_of_experience || ""}
                 onChange={(e) =>
                   setFormData({
@@ -175,68 +175,70 @@ export default function ProfilePage() {
                     years_of_experience: e.target.value ? parseInt(e.target.value) : undefined,
                   })
                 }
-                placeholder="5"
+                placeholder="4"
               />
             </div>
           </div>
 
-          <div className="space-y-2">
+          <div className="space-y-1.5">
             <Label htmlFor="education">Education</Label>
             <Input
               id="education"
               value={formData.education}
               onChange={(e) => setFormData({ ...formData, education: e.target.value })}
-              placeholder="B.S. Computer Science, Stanford University"
+              placeholder="e.g. B.S. in Computer Science"
             />
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="skills">Skills</Label>
+          <div className="space-y-1.5">
+            <Label htmlFor="skills">Key skills</Label>
             <Textarea
               id="skills"
               rows={2}
               value={formData.skills}
               onChange={(e) => setFormData({ ...formData, skills: e.target.value })}
-              placeholder="Python, React, AWS, Machine Learning, System Design"
+              placeholder="TypeScript, React, Python, PostgreSQL, System Design…"
+              className="resize-none"
             />
-            <p className="text-xs text-muted-foreground">
-              Comma-separated list of your key skills
-            </p>
+            <p className="text-[11px] text-muted-foreground">Comma-separated list</p>
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="location">Location</Label>
-            <Input
-              id="location"
-              value={formData.location}
-              onChange={(e) => setFormData({ ...formData, location: e.target.value })}
-              placeholder="San Francisco, CA"
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="phone">Phone</Label>
-            <Input
-              id="phone"
-              type="tel"
-              value={formData.phone}
-              onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-              placeholder="+1 (555) 123-4567"
-            />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="location">Location</Label>
+              <Input
+                id="location"
+                value={formData.location}
+                onChange={(e) => setFormData({ ...formData, location: e.target.value })}
+                placeholder="City, Country"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="phone">Phone (optional)</Label>
+              <Input
+                id="phone"
+                type="tel"
+                value={formData.phone}
+                onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                placeholder="+1 555-0100"
+              />
+            </div>
           </div>
         </CardContent>
       </Card>
 
+      {/* Links */}
       <Card>
         <CardHeader>
-          <CardTitle>Professional Links</CardTitle>
-          <CardDescription>
-            Optional: Add links to your professional profiles
-          </CardDescription>
+          <div className="flex items-center gap-2">
+            <Globe className="size-5 text-primary" />
+            <CardTitle className="text-base font-semibold">Online profiles</CardTitle>
+          </div>
+          <CardDescription>Optional links to your work and portfolio.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="linkedin_url">LinkedIn</Label>
+          <div className="space-y-1.5">
+            <Label htmlFor="linkedin_url">LinkedIn URL</Label>
             <Input
               id="linkedin_url"
               type="url"
@@ -245,9 +247,8 @@ export default function ProfilePage() {
               placeholder="https://linkedin.com/in/username"
             />
           </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="github_url">GitHub</Label>
+          <div className="space-y-1.5">
+            <Label htmlFor="github_url">GitHub URL</Label>
             <Input
               id="github_url"
               type="url"
@@ -256,39 +257,37 @@ export default function ProfilePage() {
               placeholder="https://github.com/username"
             />
           </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="portfolio_url">Portfolio / Website</Label>
+          <div className="space-y-1.5">
+            <Label htmlFor="portfolio_url">Portfolio website</Label>
             <Input
               id="portfolio_url"
               type="url"
               value={formData.portfolio_url}
               onChange={(e) => setFormData({ ...formData, portfolio_url: e.target.value })}
-              placeholder="https://yourwebsite.com"
+              placeholder="https://yoursite.com"
             />
           </div>
         </CardContent>
       </Card>
 
-      <div className="flex items-center justify-between">
-        <p className="text-sm text-muted-foreground">
-          {saved ? (
-            <span className="flex items-center gap-1 text-green-600 dark:text-green-400">
+      {/* Save action bar */}
+      <div className="flex items-center justify-between pt-2">
+        <div className="text-xs text-muted-foreground">
+          {saved && (
+            <span className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-medium">
               <CheckCircle2 className="size-4" />
-              Profile saved successfully
+              Saved successfully
             </span>
-          ) : (
-            "Changes are saved to your profile and will be used in future interviews"
           )}
-        </p>
-        <Button onClick={handleSave} disabled={saving}>
+        </div>
+        <Button onClick={handleSave} disabled={saving} className="shadow-sm shadow-primary/20">
           {saving ? (
             <>
               <Loader2 className="mr-2 size-4 animate-spin" />
-              Saving...
+              Saving…
             </>
           ) : (
-            "Save Profile"
+            "Save changes"
           )}
         </Button>
       </div>
